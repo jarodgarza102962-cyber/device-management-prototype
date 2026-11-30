@@ -482,12 +482,93 @@
         .batch-val-label {
             color: #64748b;
             flex-shrink: 0;
-            min-width: 110px;
+            min-width: 118px;
+        }
+
+        /* 一键批量页面：必填项字段标题前加红色星号 */
+        .batch-val-label.required::before {
+            content: "*";
+            color: #f53f3f;
+            font-weight: 700;
+            margin-right: 3px;
         }
 
         .batch-val-content {
             color: #1e293b;
             font-weight: 400;
+        }
+
+        /* 必填项未设置默认值时的醒目提示 */
+        .batch-val-content.batch-val-empty-req {
+            color: #f56c6c;
+        }
+
+        /* 批量保存完成极简提示弹窗 (1:1 复刻参考图样式，作用域严格隔离) */
+        #batchResultModal {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.38);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        #batchResultModal.show {
+            display: flex;
+        }
+
+        #batchResultModal .batch-result-box {
+            width: 440px;
+            max-width: 88%;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #batchResultModal .batch-result-body {
+            padding: 36px 28px 30px 28px;
+            text-align: center;
+            font-size: 15px;
+            color: #303133;
+            line-height: 1.65;
+            word-break: break-word;
+        }
+
+        #batchResultModal .batch-result-divider {
+            height: 1px;
+            background: #ebedf0;
+            margin: 0 20px;
+        }
+
+        #batchResultModal .batch-result-footer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #batchResultModal .batch-result-close-btn {
+            width: 100%;
+            height: 52px;
+            background: transparent;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            color: #1f75cb;
+            transition: background-color 0.15s;
+        }
+
+        #batchResultModal .batch-result-close-btn:hover {
+            background: #f5f7fa;
+        }
+
+        #batchResultModal .batch-result-close-btn:active {
+            background: #edf2f7;
         }
 
         .tpl-banner-title {
@@ -1468,6 +1549,17 @@
 
         </div>
 
+        <!-- 批量保存完成极简提示弹窗 (1:1 复刻参考图：纯白圆角 + 居中简略提示 + 细线 + 底部【关闭】按钮) -->
+        <div id="batchResultModal">
+            <div class="batch-result-box" role="dialog" aria-modal="true">
+                <div class="batch-result-body" id="batchResultMessage"></div>
+                <div class="batch-result-divider"></div>
+                <div class="batch-result-footer">
+                    <button type="button" class="batch-result-close-btn" onclick="closeBatchResultModal()">关闭</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- 拦截校验提示 Toast (1:1 像素级复刻真机截图) -->
@@ -1483,8 +1575,7 @@
     </div>
 
     <script>
-        // ================= 设备数据库 (按设备名称配置，去除工作台；配置allowBatch支持方案B自动判断) =================
-        // ================= 设备数据库 (初始化不同记录频次及当前周期已有记录/无记录示例) =================
+        // ================= 设备数据库 (初始化不同记录频次、已有记录/无记录及必填项缺默认值示例) =================
         const mockDeviceDatabase = [
             {
                 id: "DEV_PCR_301",
@@ -1497,6 +1588,7 @@
                 templateName: "超净工作台运行记录",
                 frequency: "每日一次",
                 recordCount: 2,
+                missingRequiredFields: [],
                 allowBatch: true
             },
             {
@@ -1510,6 +1602,7 @@
                 templateName: "超净工作台运行记录",
                 frequency: "每日一次",
                 recordCount: 0,
+                missingRequiredFields: [],
                 allowBatch: true
             },
             {
@@ -1523,6 +1616,7 @@
                 templateName: "医用低温/冷藏箱温湿度监控记录",
                 frequency: "每日两次",
                 recordCount: 1,
+                missingRequiredFields: ["箱内当前温度(℃)"],
                 allowBatch: true
             },
             {
@@ -1536,6 +1630,7 @@
                 templateName: "医用低温/冷藏箱温湿度监控记录",
                 frequency: "每周一次",
                 recordCount: 0,
+                missingRequiredFields: [],
                 allowBatch: true
             },
             {
@@ -1549,6 +1644,7 @@
                 templateName: "PCR基因扩增仪运行记录",
                 frequency: "每周一次",
                 recordCount: 1,
+                missingRequiredFields: [],
                 allowBatch: true
             },
             {
@@ -1562,6 +1658,7 @@
                 templateName: "紫外线消毒照射记录",
                 frequency: "每月一次",
                 recordCount: 0,
+                missingRequiredFields: [],
                 allowBatch: true
             },
             {
@@ -1575,6 +1672,7 @@
                 templateName: "病理组织脱水/包埋使用记录",
                 frequency: "每季度一次",
                 recordCount: 1,
+                missingRequiredFields: [],
                 allowBatch: true
             },
             {
@@ -1588,16 +1686,17 @@
                 templateName: "精密质控专属校准",
                 frequency: "使用时需要",
                 recordCount: 1,
-                allowBatch: false // 特殊单台录入模板：不支持批量填入
+                missingRequiredFields: ["校准结果"],
+                allowBatch: true
             }
         ];
 
         // 当前状态
         let currentRecordType = "use_uv";
         let currentEntryMode = "batch"; // 默认选中【一键批量】模式
-        // 默认选中3台不同频次与记录状态的设备，进入页面即直观展示「每日一次·已有2条」「每日一次·无记录」「每周一次·无记录」
-        let selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_LC_005"];
-        let lockedTemplateType = "tpl_cleanbench"; // 锁定超净工作台运行记录模板
+        // 默认跨模板选中4台设备：覆盖不同频次、已有/无记录及1台必填项无默认值（医用低温箱④）
+        let selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_DW_004", "DEV_LC_005"];
+        let lockedTemplateType = "tpl_cleanbench";
 
         // 文件上传列表 (贴近检验/病理实验室设备真实业务场景凭证)
         let uploadedFileList = [
@@ -1640,7 +1739,7 @@
                 }
             } else {
                 currentEntryMode = "batch";
-                selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_LC_005"];
+                selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_DW_004", "DEV_LC_005"];
                 const btnSingle = document.getElementById("btnModeSingle");
                 const btnBatch = document.getElementById("btnModeBatch");
                 if (btnSingle && btnBatch) {
@@ -1839,37 +1938,25 @@
             renderDynamicForm();
         }
 
-        // 全选 / 取消全选操作 (支持取消全选时彻底清空)
+        // 全选 / 取消全选操作 (支持跨模板全选当前列表全部设备，取消全选时彻底清空)
         function handleToggleSelectAll(checked) {
-            const selectAllCb = document.getElementById("selectAllCheckbox");
             if (!checked) {
-                // 取消全选：彻底清空已选设备
                 selectedDeviceIds = [];
                 lockedTemplateType = null;
                 showToast("已清空所选设备", "success");
             } else {
-                const targetTpl = lockedTemplateType || (mockDeviceDatabase[0] ? mockDeviceDatabase[0].templateType : null);
-                const sampleDev = mockDeviceDatabase.find(d => d.templateType === targetTpl) || mockDeviceDatabase[0];
-                
-                // 校验 1：如果当前模板不支持批量，则禁止全选多台
-                if (sampleDev && !sampleDev.allowBatch) {
-                    if (selectAllCb) selectAllCb.checked = false;
-                    showToast("当前记录类型仅支持单台设备录入，不支持批量填入", "warning");
-                    return;
+                if (currentEntryMode === "single") {
+                    currentEntryMode = "batch";
+                    const btnSingle = document.getElementById("btnModeSingle");
+                    const btnBatch = document.getElementById("btnModeBatch");
+                    if (btnSingle && btnBatch) {
+                        btnBatch.classList.add("active");
+                        btnSingle.classList.remove("active");
+                    }
                 }
-
-                const sameTplDevs = mockDeviceDatabase.filter(d => (!targetTpl || d.templateType === targetTpl) && d.allowBatch !== false);
-                selectedDeviceIds = sameTplDevs.map(d => d.id);
-                if (sameTplDevs.length > 0) {
-                    lockedTemplateType = sameTplDevs[0].templateType;
-                }
-
-                const diffCount = mockDeviceDatabase.length - sameTplDevs.length;
-                if (diffCount > 0) {
-                    showToast("已全选同模板设备，不同模板设备已自动排除", "warning");
-                } else {
-                    showToast(`已全选当前列表所有设备共 ${sameTplDevs.length} 台`, "success");
-                }
+                selectedDeviceIds = mockDeviceDatabase.map(d => d.id);
+                lockedTemplateType = mockDeviceDatabase[0] ? mockDeviceDatabase[0].templateType : null;
+                showToast(`已跨模板全选当前列表所有设备共 ${selectedDeviceIds.length} 台`, "success");
             }
             renderDeviceCards();
             updateSubtotalInfo();
@@ -1889,9 +1976,8 @@
             if (clearBtn) clearBtn.style.display = (currentCount > 0) ? "inline" : "none";
 
             if (selectAllCb) {
-                const targetTpl = lockedTemplateType || (mockDeviceDatabase[0] ? mockDeviceDatabase[0].templateType : null);
-                const sameTplDevs = mockDeviceDatabase.filter(d => (!targetTpl || d.templateType === targetTpl) && d.allowBatch !== false);
-                const isAllSelected = sameTplDevs.length > 0 && currentCount === sameTplDevs.length && sameTplDevs.every(d => selectedDeviceIds.includes(d.id));
+                const totalCount = mockDeviceDatabase.length;
+                const isAllSelected = totalCount > 0 && currentCount === totalCount;
                 selectAllCb.checked = isAllSelected;
                 selectAllCb.indeterminate = (!isAllSelected && currentCount > 0);
             }
@@ -2468,29 +2554,33 @@
             }
         }
 
-        // 渲染单台设备在【一键批量】模式下的组件及默认值 (纯只读两栏展示，无编辑框，无彩色/标签样式，为空的字段直接置空)
+        // 渲染单台设备在【一键批量】模式下的组件及默认值 (纯只读两栏展示；必填且无默认值的字段标红提示，普通空字段置空)
         function renderBatchDeviceValues(dev) {
             const tpl = dev.templateType;
+            const missing = dev.missingRequiredFields || [];
+            const isMissing = (fieldName) => missing.includes(fieldName);
+
             if (tpl === "tpl_fridge") {
+                const tempMissing = isMissing("箱内当前温度(℃)");
                 return `
                     <div class="batch-val-item">
-                        <span class="batch-val-label">箱内当前温度(℃):</span>
-                        <span class="batch-val-content">4.0 ℃</span>
+                        <span class="batch-val-label required">箱内当前温度(℃):</span>
+                        <span class="batch-val-content ${tempMissing ? 'batch-val-empty-req' : ''}">${tempMissing ? '未设置默认值' : '4.0 ℃'}</span>
                     </div>
                     <div class="batch-val-item">
                         <span class="batch-val-label">设定目标温度(℃):</span>
                         <span class="batch-val-content">4.0 ℃</span>
                     </div>
                     <div class="batch-val-item">
-                        <span class="batch-val-label">运行状态:</span>
+                        <span class="batch-val-label required">运行状态:</span>
                         <span class="batch-val-content">正常</span>
                     </div>
                     <div class="batch-val-item">
-                        <span class="batch-val-label">冷凝结霜检查:</span>
+                        <span class="batch-val-label required">冷凝结霜检查:</span>
                         <span class="batch-val-content">正常无结冰</span>
                     </div>
                     <div class="batch-val-item">
-                        <span class="batch-val-label">门封及密封性:</span>
+                        <span class="batch-val-label required">门封及密封性:</span>
                         <span class="batch-val-content">良好紧实</span>
                     </div>
                     <div class="batch-val-item">
@@ -2502,10 +2592,30 @@
                         <span class="batch-val-content"></span>
                     </div>
                 `;
+            } else if (tpl === "tpl_single") {
+                const resMissing = isMissing("校准结果");
+                return `
+                    <div class="batch-val-item">
+                        <span class="batch-val-label required">校准结果:</span>
+                        <span class="batch-val-content ${resMissing ? 'batch-val-empty-req' : ''}">${resMissing ? '未设置默认值' : '合格'}</span>
+                    </div>
+                    <div class="batch-val-item">
+                        <span class="batch-val-label">环境温度(℃):</span>
+                        <span class="batch-val-content">22.4 ℃</span>
+                    </div>
+                    <div class="batch-val-item">
+                        <span class="batch-val-label">相对湿度(%RH):</span>
+                        <span class="batch-val-content">48 %RH</span>
+                    </div>
+                    <div class="batch-val-item">
+                        <span class="batch-val-label">校准备注:</span>
+                        <span class="batch-val-content"></span>
+                    </div>
+                `;
             } else if (tpl === "tpl_pathology") {
                 return `
                     <div class="batch-val-item">
-                        <span class="batch-val-label">运行状态:</span>
+                        <span class="batch-val-label required">运行状态:</span>
                         <span class="batch-val-content">运转正常</span>
                     </div>
                     <div class="batch-val-item">
@@ -2536,11 +2646,11 @@
             } else if (tpl === "tpl_uv") {
                 return `
                     <div class="batch-val-item">
-                        <span class="batch-val-label">紫外照射时长(min):</span>
+                        <span class="batch-val-label required">紫外照射时长(min):</span>
                         <span class="batch-val-content">60 min</span>
                     </div>
                     <div class="batch-val-item">
-                        <span class="batch-val-label">人员清场确认:</span>
+                        <span class="batch-val-label required">人员清场确认:</span>
                         <span class="batch-val-content">已确认清场</span>
                     </div>
                     <div class="batch-val-item">
@@ -2568,11 +2678,11 @@
                 // 超净工作台 / 默认
                 return `
                     <div class="batch-val-item">
-                        <span class="batch-val-label">紫外照射时长(min):</span>
+                        <span class="batch-val-label required">紫外照射时长(min):</span>
                         <span class="batch-val-content">30 min</span>
                     </div>
                     <div class="batch-val-item">
-                        <span class="batch-val-label">风机运转状态:</span>
+                        <span class="batch-val-label required">风机运转状态:</span>
                         <span class="batch-val-content">正常开启</span>
                     </div>
                     <div class="batch-val-item">
@@ -2606,7 +2716,35 @@
                 return;
             }
 
-            // 累加已选设备在当前周期的记录计数
+            if (currentEntryMode === "batch") {
+                const selectedDevs = mockDeviceDatabase.filter(d => selectedDeviceIds.includes(d.id));
+                const okDevs = [];
+                const skippedDevs = [];
+
+                // 批量提交校验：必填默认值完整则写入，存在必填项为空则跳过
+                selectedDevs.forEach(dev => {
+                    const missing = dev.missingRequiredFields || [];
+                    if (missing.length > 0) {
+                        skippedDevs.push(dev);
+                    } else {
+                        dev.recordCount = (dev.recordCount || 0) + 1;
+                        okDevs.push(dev);
+                    }
+                });
+
+                updateBannerInfo();
+                renderDynamicForm();
+
+                let summaryText = `批量保存完成：成功 ${okDevs.length} 台`;
+                if (skippedDevs.length > 0) {
+                    const skipNames = skippedDevs.map(d => d.name).join("、");
+                    summaryText += `，跳过 ${skippedDevs.length} 台（${skipNames} 必填项为空，请单条录入）`;
+                }
+                openBatchResultModal(summaryText);
+                return;
+            }
+
+            // 单条录入模式：直接写入当前选中设备并刷新状态
             selectedDeviceIds.forEach(id => {
                 const dev = mockDeviceDatabase.find(d => d.id === id);
                 if (dev) {
@@ -2614,16 +2752,23 @@
                 }
             });
 
-            // 动态刷新顶部状态与右侧看板
             updateBannerInfo();
             renderDynamicForm();
 
-            if (currentEntryMode === "batch") {
-                showToast(`批量保存成功！已保存共 ${count} 台设备记录，状态已更新`, "success");
-            } else {
-                const dev = mockDeviceDatabase.find(d => selectedDeviceIds.includes(d.id));
-                showToast(`保存成功！已为【${dev ? dev.name : '设备'}】写入记录，状态已更新`, "success");
-            }
+            const dev = mockDeviceDatabase.find(d => selectedDeviceIds.includes(d.id));
+            showToast(`保存成功！已为【${dev ? dev.name : '设备'}】写入记录，状态已更新`, "success");
+        }
+
+        function openBatchResultModal(message) {
+            const modal = document.getElementById("batchResultModal");
+            const textEl = document.getElementById("batchResultMessage");
+            if (textEl) textEl.textContent = message;
+            if (modal) modal.classList.add("show");
+        }
+
+        function closeBatchResultModal() {
+            const modal = document.getElementById("batchResultModal");
+            if (modal) modal.classList.remove("show");
         }
 
         function handleCloseModal() {
@@ -2673,6 +2818,11 @@
 
         window.addEventListener("keydown", (e) => {
             if (e.key === "Escape") {
+                const batchModal = document.getElementById("batchResultModal");
+                if (batchModal && batchModal.classList.contains("show")) {
+                    closeBatchResultModal();
+                    return;
+                }
                 handleCloseModal();
             }
         });
