@@ -220,11 +220,6 @@
             cursor: pointer;
             accent-color: var(--color-primary);
         }
-            accent-color: var(--color-primary);
-            width: 14px;
-            height: 14px;
-            cursor: pointer;
-        }
 
         .subtotal-info {
             font-size: 12px;
@@ -262,8 +257,9 @@
             gap: 8px;
         }
 
-        /* 设备卡片 (触摸板大触控热区：内边距舒展，15px大字体，防误触) */
+        /* 设备卡片 (触摸板大触控热区：flex-shrink: 0 防止纵向 Flex 容器压缩裁切 5 项字段) */
         .pc-dev-card {
+            flex-shrink: 0;
             background: #ffffff;
             border: 1px solid var(--line-default);
             border-radius: 6px;
@@ -512,36 +508,64 @@
             border-radius: 1px;
         }
 
-        /* 记录周期频次与状态提示徽章 (单条与批量统一规范) */
-        .tpl-cycle-status-pill {
-            font-size: 13px;
-            padding: 2px 10px;
-            border-radius: 4px;
+        /* 记录频次 + 当前周期记录数 (无胶囊底色，均为实心圆感叹号图标 + 文字水平居中并排；蓝/红图标与文字同色) */
+        .cycle-meta-group {
             display: inline-flex;
             align-items: center;
-            font-weight: 500;
-        }
-
-        .tpl-cycle-status-pill.badge-status-empty,
-        .batch-card-cycle-pill.badge-status-empty {
-            background: #f2f3f5;
-            color: #4e5969;
-            border: 1px solid #e5e6eb;
-        }
-
-        .tpl-cycle-status-pill.badge-status-recorded,
-        .batch-card-cycle-pill.badge-status-recorded {
-            background: #e8ffea;
-            color: #00b42a;
-            border: 1px solid #aff0b5;
-        }
-
-        .batch-card-cycle-pill {
-            font-size: 12px;
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-weight: 500;
+            gap: 14px;
+            flex-wrap: nowrap;
             white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .cycle-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1;
+        }
+
+        .cycle-meta-icon {
+            width: 15px;
+            height: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .cycle-meta-icon svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .cycle-meta-text {
+            display: inline-flex;
+            align-items: center;
+            line-height: 1;
+        }
+
+        /* 左侧频次与右侧已有记录：统一蓝色（图标通过 currentColor 与文字完全同色） */
+        .cycle-freq-item,
+        .cycle-count-item.has-record {
+            color: #1f75cb;
+        }
+
+        /* 右侧无记录：统一红色（图标通过 currentColor 与文字完全同色） */
+        .cycle-count-item.no-record {
+            color: #f56c6c;
+        }
+
+        .batch-card-cycle-group .cycle-meta-item {
+            font-size: 12.5px;
+        }
+
+        .batch-card-cycle-group .cycle-meta-icon {
+            width: 14px;
+            height: 14px;
         }
 
         /* 表单内容滚动区域 (统一 16px 舒展间距) */
@@ -1412,9 +1436,9 @@
 
                 <!-- 记录模板横幅：标题、频次、模式切换入口【单条录入】/【一键批量】 -->
                 <div class="record-template-banner">
-                    <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 16px;">
                         <div class="tpl-banner-title" id="tplBannerTitle">运行</div>
-                        <div class="tpl-cycle-status-pill" id="tplCycleStatusPill" style="display:none;"></div>
+                        <div class="cycle-meta-group" id="tplCycleStatusPill" style="display:none;"></div>
                     </div>
 
                     <!-- 模式切换入口：【单条录入】 / 【一键批量】 -->
@@ -1460,7 +1484,7 @@
 
     <script>
         // ================= 设备数据库 (按设备名称配置，去除工作台；配置allowBatch支持方案B自动判断) =================
-        // ================= 设备数据库 (真实区分：超净工作台、医用低温箱/冷藏箱、PCR仪、紫外车等各自不同模板) =================
+        // ================= 设备数据库 (初始化不同记录频次及当前周期已有记录/无记录示例) =================
         const mockDeviceDatabase = [
             {
                 id: "DEV_PCR_301",
@@ -1471,7 +1495,8 @@
                 workstation: "分子生物学工作台",
                 templateType: "tpl_cleanbench",
                 templateName: "超净工作台运行记录",
-                frequency: "使用时需要",
+                frequency: "每日一次",
+                recordCount: 2,
                 allowBatch: true
             },
             {
@@ -1483,7 +1508,8 @@
                 workstation: "无菌接种工作台",
                 templateType: "tpl_cleanbench",
                 templateName: "超净工作台运行记录",
-                frequency: "使用时需要",
+                frequency: "每日一次",
+                recordCount: 0,
                 allowBatch: true
             },
             {
@@ -1496,6 +1522,7 @@
                 templateType: "tpl_fridge",
                 templateName: "医用低温/冷藏箱温湿度监控记录",
                 frequency: "每日两次",
+                recordCount: 1,
                 allowBatch: true
             },
             {
@@ -1507,7 +1534,8 @@
                 workstation: "标本暂存工作台",
                 templateType: "tpl_fridge",
                 templateName: "医用低温/冷藏箱温湿度监控记录",
-                frequency: "每日两次",
+                frequency: "每周一次",
+                recordCount: 0,
                 allowBatch: true
             },
             {
@@ -1519,7 +1547,8 @@
                 workstation: "基因扩增工作台",
                 templateType: "tpl_pcr",
                 templateName: "PCR基因扩增仪运行记录",
-                frequency: "使用时需要",
+                frequency: "每周一次",
+                recordCount: 1,
                 allowBatch: true
             },
             {
@@ -1531,7 +1560,8 @@
                 workstation: "消杀巡检工作台",
                 templateType: "tpl_uv",
                 templateName: "紫外线消毒照射记录",
-                frequency: "每日一次",
+                frequency: "每月一次",
+                recordCount: 0,
                 allowBatch: true
             },
             {
@@ -1543,7 +1573,8 @@
                 workstation: "病理制片工作台",
                 templateType: "tpl_pathology",
                 templateName: "病理组织脱水/包埋使用记录",
-                frequency: "每批次一次",
+                frequency: "每季度一次",
+                recordCount: 1,
                 allowBatch: true
             },
             {
@@ -1555,7 +1586,8 @@
                 workstation: "测序质控工作台",
                 templateType: "tpl_single",
                 templateName: "精密质控专属校准",
-                frequency: "每月一次",
+                frequency: "使用时需要",
+                recordCount: 1,
                 allowBatch: false // 特殊单台录入模板：不支持批量填入
             }
         ];
@@ -1563,7 +1595,8 @@
         // 当前状态
         let currentRecordType = "use_uv";
         let currentEntryMode = "batch"; // 默认选中【一键批量】模式
-        let selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001"]; // 默认选中符合批量录入的同模板超净工作台设备
+        // 默认选中3台不同频次与记录状态的设备，进入页面即直观展示「每日一次·已有2条」「每日一次·无记录」「每周一次·无记录」
+        let selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_LC_005"];
         let lockedTemplateType = "tpl_cleanbench"; // 锁定超净工作台运行记录模板
 
         // 文件上传列表 (贴近检验/病理实验室设备真实业务场景凭证)
@@ -1607,7 +1640,7 @@
                 }
             } else {
                 currentEntryMode = "batch";
-                selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001"];
+                selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_LC_005"];
                 const btnSingle = document.getElementById("btnModeSingle");
                 const btnBatch = document.getElementById("btnModeBatch");
                 if (btnSingle && btnBatch) {
@@ -1648,39 +1681,66 @@
             renderDeviceCards();
             updateSubtotalInfo();
             updateHeaderTitle();
+            updateBannerInfo();
             renderDynamicForm();
             showToast("已切换记录类型与表单模板", "success");
         }
 
-        // 获取设备在当前记录周期的频次与执行状态文案（无记录 / 已有N条记录）
+        // 解析记录频次对应的当前周期文案
+        function getFrequencyPeriodText(freq) {
+            const f = freq || "使用时需要";
+            if (f.includes("半年")) return "本半年";
+            if (f.includes("年")) return "本年";
+            if (f.includes("季")) return "本季度";
+            if (f.includes("月")) return "本月";
+            if (f.includes("周")) return "本周";
+            return "当日";
+        }
+
+        // 获取设备在当前记录周期的频次与记录数状态（无记录 / 已有N条记录）
         function getRecordCycleStatus(dev) {
-            if (!dev) return { text: "", badgeClass: "" };
+            if (!dev) return null;
             const freq = dev.frequency || "使用时需要";
             const count = dev.recordCount || 0;
-            let periodText = "当天";
-            if (freq.includes("周")) {
-                periodText = "本周";
-            } else if (freq.includes("月")) {
-                periodText = "本月";
-            } else if (freq.includes("使用") || freq.includes("批次")) {
-                periodText = "当前";
-            }
+            const periodText = getFrequencyPeriodText(freq);
+            const hasRecord = count > 0;
+            const countText = hasRecord ? `${periodText}已有${count}条记录` : `${periodText}无记录`;
 
-            if (count <= 0) {
-                return {
-                    hasRecord: false,
-                    freq: freq,
-                    text: `${freq} · ${periodText}无记录`,
-                    badgeClass: "badge-status-empty"
-                };
-            } else {
-                return {
-                    hasRecord: true,
-                    freq: freq,
-                    text: `${freq} · ${periodText}已有 ${count} 条记录`,
-                    badgeClass: "badge-status-recorded"
-                };
-            }
+            return {
+                freq,
+                count,
+                periodText,
+                hasRecord,
+                countText
+            };
+        }
+
+        // 生成圆形感叹号 SVG 图标（使用 currentColor 自动与文字保持完全同色）
+        function getCycleExclamationSvg() {
+            return `
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="8" r="8" fill="currentColor"/>
+                    <path d="M8 3.9v4.7M8 11.1v1.1" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            `;
+        }
+
+        // 渲染「频次 + 当前周期记录数」并排展示（图标与文字严格同色并水平对齐，右侧记录数区分蓝/红）
+        function renderCycleStatusHtml(dev) {
+            const statusObj = getRecordCycleStatus(dev);
+            if (!statusObj) return "";
+            const countClass = statusObj.hasRecord ? "has-record" : "no-record";
+            const iconSvg = getCycleExclamationSvg();
+            return `
+                <span class="cycle-meta-item cycle-freq-item">
+                    <span class="cycle-meta-icon">${iconSvg}</span>
+                    <span class="cycle-meta-text">${statusObj.freq}</span>
+                </span>
+                <span class="cycle-meta-item cycle-count-item ${countClass}">
+                    <span class="cycle-meta-icon">${iconSvg}</span>
+                    <span class="cycle-meta-text">${statusObj.countText}</span>
+                </span>
+            `;
         }
 
         // 渲染左侧设备卡片 (展示5大项信息：设备名称、所属工作台、固定资产编号、设备编号、设备类型)
@@ -1848,7 +1908,7 @@
         // 外部系统传入的记录类型名称 (纯粹模板类型名，如“运行”、“使用记录”、“维护记录”、“校准记录”，绝不展示“xx设备使用记录”)
         let currentRecordTypeName = "运行";
 
-        // 动态更新记录模板横幅 (顶部展示记录模板类型)
+        // 动态更新记录模板横幅 (顶部展示记录模板类型 + 单条模式下的频次与周期记录数)
         function updateBannerInfo() {
             const bannerTitle = document.getElementById("tplBannerTitle");
             const statusPill = document.getElementById("tplCycleStatusPill");
@@ -1860,15 +1920,14 @@
                 if (currentEntryMode === "single" && selectedDeviceIds.length > 0) {
                     const dev = mockDeviceDatabase.find(d => selectedDeviceIds.includes(d.id));
                     if (dev) {
-                        const statusObj = getRecordCycleStatus(dev);
                         statusPill.style.display = "inline-flex";
-                        statusPill.className = `tpl-cycle-status-pill ${statusObj.badgeClass}`;
-                        statusPill.textContent = statusObj.text;
+                        statusPill.className = "cycle-meta-group";
+                        statusPill.innerHTML = renderCycleStatusHtml(dev);
                     } else {
                         statusPill.style.display = "none";
                     }
                 } else {
-                    // 批量模式或未选设备时隐藏顶部单条pill（批量模式在每张设备卡片标题栏展示）
+                    // 批量模式或未选设备时隐藏顶部单条提示（批量模式在每张设备卡片标题栏独立展示）
                     statusPill.style.display = "none";
                 }
             }
@@ -1944,7 +2003,6 @@
                     <!-- 所有设备批量写入清单 (纯只读两栏展示) -->
                     <div class="batch-cards-list">
                         ${selectedDevs.map((dev, idx) => {
-                            const statusObj = getRecordCycleStatus(dev);
                             return `
                                 <div class="batch-dev-value-card">
                                     <div class="batch-card-top-bar">
@@ -1953,8 +2011,8 @@
                                             <span class="batch-card-meta">工作台: ${dev.workstation || '基础工作台'}</span>
                                             <span class="batch-card-meta">编号: ${dev.devCode}</span>
                                         </div>
-                                        <div class="batch-card-cycle-pill ${statusObj.badgeClass}">
-                                            ${statusObj.text}
+                                        <div class="cycle-meta-group batch-card-cycle-group">
+                                            ${renderCycleStatusHtml(dev)}
                                         </div>
                                     </div>
                                     <div class="batch-card-values-grid">
@@ -2556,7 +2614,7 @@
                 }
             });
 
-            // 动态刷新顶部状态Pill与右侧看板
+            // 动态刷新顶部状态与右侧看板
             updateBannerInfo();
             renderDynamicForm();
 

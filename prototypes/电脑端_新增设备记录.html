@@ -220,11 +220,6 @@
             cursor: pointer;
             accent-color: var(--color-primary);
         }
-            accent-color: var(--color-primary);
-            width: 14px;
-            height: 14px;
-            cursor: pointer;
-        }
 
         .subtotal-info {
             font-size: 12px;
@@ -262,8 +257,9 @@
             gap: 8px;
         }
 
-        /* 设备卡片 (触摸板大触控热区：内边距舒展，15px大字体，防误触) */
+        /* 设备卡片 (触摸板大触控热区：flex-shrink: 0 防止纵向 Flex 容器压缩裁切 5 项字段) */
         .pc-dev-card {
+            flex-shrink: 0;
             background: #ffffff;
             border: 1px solid var(--line-default);
             border-radius: 6px;
@@ -512,16 +508,62 @@
             border-radius: 1px;
         }
 
-        .tpl-banner-frequency {
-            color: var(--color-primary);
-            font-size: 13.5px;
+        /* 记录频次 + 当前周期记录数 (无胶囊底色，均为实心圆感叹号图标 + 文字水平居中并排；蓝/红图标与文字同色) */
+        .cycle-meta-group {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 14px;
+            flex-wrap: nowrap;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        .tpl-freq-icon {
+        .cycle-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1;
+        }
+
+        .cycle-meta-icon {
+            width: 15px;
+            height: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             flex-shrink: 0;
+        }
+
+        .cycle-meta-icon svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .cycle-meta-text {
+            display: inline-flex;
+            align-items: center;
+            line-height: 1;
+        }
+
+        /* 左侧频次与右侧已有记录：统一蓝色（图标通过 currentColor 与文字完全同色） */
+        .cycle-freq-item,
+        .cycle-count-item.has-record {
+            color: #1f75cb;
+        }
+
+        /* 右侧无记录：统一红色（图标通过 currentColor 与文字完全同色） */
+        .cycle-count-item.no-record {
+            color: #f56c6c;
+        }
+
+        .batch-card-cycle-group .cycle-meta-item {
+            font-size: 12.5px;
+        }
+
+        .batch-card-cycle-group .cycle-meta-icon {
             width: 14px;
             height: 14px;
         }
@@ -1368,21 +1410,6 @@
             <!-- ================= 左侧设备区域 (设备类型下拉 + 模糊查询 + 全选小计 + 完整6项卡片) ================= -->
             <div class="pc-left-sidebar">
                 
-                <!-- 设备类型单选下拉 + 模糊查询框 -->
-                <div class="left-filter-area">
-                    <!-- 设备类型下拉单选 -->
-                    <select class="left-select-input" id="devTypeSelectFilter" onchange="handleDevTypeChange(this.value)">
-                        <option value="ALL">全部类型</option>
-                        <option value="室内质控设备">室内质控设备</option>
-                        <option value="PCR基因扩增仪">PCR基因扩增仪</option>
-                        <option value="超净工作台">超净工作台</option>
-                        <option value="医用低温箱">医用低温箱</option>
-                        <option value="冷藏箱">冷藏箱</option>
-                        <option value="紫外灯车">紫外灯车</option>
-                        <option value="组织脱水机">组织脱水机</option>
-                    </select>
-                    <input type="text" class="left-search-input" id="devKeywordSearch" placeholder="输入设备名称、编号搜索..." oninput="handleSearchInput()">
-                </div>
 
                 <!-- 全选与数值小计工具条 (带清空交互) -->
                 <div class="left-subtotal-toolbar">
@@ -1411,19 +1438,13 @@
                 <div class="record-template-banner">
                     <div style="display: flex; align-items: center; gap: 16px;">
                         <div class="tpl-banner-title" id="tplBannerTitle">运行</div>
-                        <div class="tpl-banner-frequency" id="tplBannerFreq">
-                            <svg class="tpl-freq-icon" viewBox="0 0 16 16" width="14" height="14" fill="none">
-                                <circle cx="8" cy="8" r="8" fill="#009fe8"/>
-                                <path d="M8 3.5V8.5M8 11V12" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-                            </svg>
-                            <span id="tplFreqText">使用时需要</span>
-                        </div>
+                        <div class="cycle-meta-group" id="tplCycleStatusPill" style="display:none;"></div>
                     </div>
 
                     <!-- 模式切换入口：【单条录入】 / 【一键批量】 -->
                     <div class="mode-switch-segmented" id="modeSwitchSegmented">
-                        <button type="button" class="mode-switch-btn active" id="btnModeSingle" onclick="switchEntryMode('single')">单条录入</button>
-                        <button type="button" class="mode-switch-btn" id="btnModeBatch" onclick="switchEntryMode('batch')">一键批量</button>
+                        <button type="button" class="mode-switch-btn" id="btnModeSingle" onclick="switchEntryMode('single')">单条录入</button>
+                        <button type="button" class="mode-switch-btn active" id="btnModeBatch" onclick="switchEntryMode('batch')">一键批量</button>
                     </div>
                 </div>
 
@@ -1433,22 +1454,6 @@
                     <!-- 动态表单组件群容器 -->
                     <div id="dynamicFormContainer">
                         <!-- 由 JS 渲染 -->
-                    </div>
-
-                    <!-- 附件资料区域 (贴近真实医学/检验设备管理场景：现场原始巡检单、高拍仪扫描件、质控记录单) -->
-                    <div class="attachment-section-wrap" id="attachmentSectionWrap">
-                        <div class="section-title-bar">
-                            <span class="section-title-text">附件资料</span>
-                            <span class="section-title-sub">（支持上传纸质巡检单、温湿度记录纸高拍仪扫查件、仪器质控凭证等）</span>
-                        </div>
-                        <div class="upload-actions-bar">
-                            <button type="button" class="btn-action-primary" onclick="mockCameraScan()">连接高拍仪</button>
-                            <button type="button" class="btn-action-primary" onclick="mockSelectFile()">选择文件</button>
-                        </div>
-                        
-                        <div class="uploaded-files-container" id="uploadedFilesContainer">
-                            <!-- 由 JS 渲染文件列表 -->
-                        </div>
                     </div>
 
                 </div>
@@ -1479,7 +1484,7 @@
 
     <script>
         // ================= 设备数据库 (按设备名称配置，去除工作台；配置allowBatch支持方案B自动判断) =================
-        // ================= 设备数据库 (真实区分：超净工作台、医用低温箱/冷藏箱、PCR仪、紫外车等各自不同模板) =================
+        // ================= 设备数据库 (初始化不同记录频次及当前周期已有记录/无记录示例) =================
         const mockDeviceDatabase = [
             {
                 id: "DEV_PCR_301",
@@ -1487,9 +1492,11 @@
                 devType: "超净工作台",
                 assetCode: "FA-2025-0016",
                 devCode: "PCR-CLEAN-301",
+                workstation: "分子生物学工作台",
                 templateType: "tpl_cleanbench",
                 templateName: "超净工作台运行记录",
-                frequency: "使用时需要",
+                frequency: "每日一次",
+                recordCount: 2,
                 allowBatch: true
             },
             {
@@ -1498,9 +1505,11 @@
                 devType: "超净工作台",
                 assetCode: "FA-2024-0021",
                 devCode: "CJ-01-01",
+                workstation: "无菌接种工作台",
                 templateType: "tpl_cleanbench",
                 templateName: "超净工作台运行记录",
-                frequency: "使用时需要",
+                frequency: "每日一次",
+                recordCount: 0,
                 allowBatch: true
             },
             {
@@ -1509,9 +1518,11 @@
                 devType: "医用低温箱",
                 assetCode: "FA-2024-0044",
                 devCode: "DW-04-004",
+                workstation: "试剂冷链工作台",
                 templateType: "tpl_fridge",
                 templateName: "医用低温/冷藏箱温湿度监控记录",
                 frequency: "每日两次",
+                recordCount: 1,
                 allowBatch: true
             },
             {
@@ -1520,9 +1531,11 @@
                 devType: "冷藏箱",
                 assetCode: "FA-2024-0055",
                 devCode: "LC-05-005",
+                workstation: "标本暂存工作台",
                 templateType: "tpl_fridge",
                 templateName: "医用低温/冷藏箱温湿度监控记录",
-                frequency: "每日两次",
+                frequency: "每周一次",
+                recordCount: 0,
                 allowBatch: true
             },
             {
@@ -1531,9 +1544,11 @@
                 devType: "PCR基因扩增仪",
                 assetCode: "FA-2025-0003",
                 devCode: "PCR-3S-003",
+                workstation: "基因扩增工作台",
                 templateType: "tpl_pcr",
                 templateName: "PCR基因扩增仪运行记录",
-                frequency: "使用时需要",
+                frequency: "每周一次",
+                recordCount: 1,
                 allowBatch: true
             },
             {
@@ -1542,9 +1557,11 @@
                 devType: "紫外灯车",
                 assetCode: "FA-2023-0094",
                 devCode: "LJ-01-001",
+                workstation: "消杀巡检工作台",
                 templateType: "tpl_uv",
                 templateName: "紫外线消毒照射记录",
-                frequency: "每日一次",
+                frequency: "每月一次",
+                recordCount: 0,
                 allowBatch: true
             },
             {
@@ -1553,9 +1570,11 @@
                 devType: "组织脱水机",
                 assetCode: "FA-DIFF-999",
                 devCode: "DEV-TS-001",
+                workstation: "病理制片工作台",
                 templateType: "tpl_pathology",
                 templateName: "病理组织脱水/包埋使用记录",
-                frequency: "每批次一次",
+                frequency: "每季度一次",
+                recordCount: 1,
                 allowBatch: true
             },
             {
@@ -1564,19 +1583,21 @@
                 devType: "PCR基因扩增仪",
                 assetCode: "FA-2025-9001",
                 devCode: "GENE-9001",
+                workstation: "测序质控工作台",
                 templateType: "tpl_single",
                 templateName: "精密质控专属校准",
-                frequency: "每月一次",
+                frequency: "使用时需要",
+                recordCount: 1,
                 allowBatch: false // 特殊单台录入模板：不支持批量填入
             }
         ];
 
         // 当前状态
         let currentRecordType = "use_uv";
-        let selectedDeviceIds = ["DEV_PCR_301"]; // 默认选中首台超净工作台
+        let currentEntryMode = "batch"; // 默认选中【一键批量】模式
+        // 默认选中3台不同频次与记录状态的设备，进入页面即直观展示「每日一次·已有2条」「每日一次·无记录」「每周一次·无记录」
+        let selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_LC_005"];
         let lockedTemplateType = "tpl_cleanbench"; // 锁定超净工作台运行记录模板
-        let currentFilterType = "ALL";
-        let searchKeyword = "";
 
         // 文件上传列表 (贴近检验/病理实验室设备真实业务场景凭证)
         let uploadedFileList = [
@@ -1608,9 +1629,18 @@
 
         window.addEventListener("DOMContentLoaded", () => {
             const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get("mode") === "batch") {
+            if (urlParams.get("mode") === "single") {
+                currentEntryMode = "single";
+                selectedDeviceIds = ["DEV_PCR_301"];
+                const btnSingle = document.getElementById("btnModeSingle");
+                const btnBatch = document.getElementById("btnModeBatch");
+                if (btnSingle && btnBatch) {
+                    btnSingle.classList.add("active");
+                    btnBatch.classList.remove("active");
+                }
+            } else {
                 currentEntryMode = "batch";
-                selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001"];
+                selectedDeviceIds = ["DEV_PCR_301", "DEV_CJ_001", "DEV_LC_005"];
                 const btnSingle = document.getElementById("btnModeSingle");
                 const btnBatch = document.getElementById("btnModeBatch");
                 if (btnSingle && btnBatch) {
@@ -1629,10 +1659,7 @@
         // 切换业务记录模板 (模拟不同外部调用场景)
         function switchRecordTemplate(val) {
             currentRecordType = val;
-            const bannerTitle = document.getElementById("tplBannerTitle");
-            const tplFreqText = document.getElementById("tplFreqText");
             const apiUrl = document.getElementById("simApiUrlDisplay");
-
             if (val === "use_uv") {
                 currentRecordTypeName = "运行";
                 selectedDeviceIds = ["DEV_PCR_301"];
@@ -1654,35 +1681,74 @@
             renderDeviceCards();
             updateSubtotalInfo();
             updateHeaderTitle();
+            updateBannerInfo();
             renderDynamicForm();
             showToast("已切换记录类型与表单模板", "success");
         }
 
-        // 设备类型单选下拉过滤
-        function handleDevTypeChange(val) {
-            currentFilterType = val;
-            renderDeviceCards();
-            updateSubtotalInfo();
+        // 解析记录频次对应的当前周期文案
+        function getFrequencyPeriodText(freq) {
+            const f = freq || "使用时需要";
+            if (f.includes("半年")) return "本半年";
+            if (f.includes("年")) return "本年";
+            if (f.includes("季")) return "本季度";
+            if (f.includes("月")) return "本月";
+            if (f.includes("周")) return "本周";
+            return "当日";
         }
 
-        // 模糊查询输入过滤
-        function handleSearchInput() {
-            searchKeyword = document.getElementById("devKeywordSearch").value.trim().toLowerCase();
-            renderDeviceCards();
-            updateSubtotalInfo();
+        // 获取设备在当前记录周期的频次与记录数状态（无记录 / 已有N条记录）
+        function getRecordCycleStatus(dev) {
+            if (!dev) return null;
+            const freq = dev.frequency || "使用时需要";
+            const count = dev.recordCount || 0;
+            const periodText = getFrequencyPeriodText(freq);
+            const hasRecord = count > 0;
+            const countText = hasRecord ? `${periodText}已有${count}条记录` : `${periodText}无记录`;
+
+            return {
+                freq,
+                count,
+                periodText,
+                hasRecord,
+                countText
+            };
         }
 
-        // 渲染左侧设备卡片 (纯粹展示4大项信息：设备名称、设备类型、固定资产编号、设备编号)
+        // 生成圆形感叹号 SVG 图标（使用 currentColor 自动与文字保持完全同色）
+        function getCycleExclamationSvg() {
+            return `
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="8" r="8" fill="currentColor"/>
+                    <path d="M8 3.9v4.7M8 11.1v1.1" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            `;
+        }
+
+        // 渲染「频次 + 当前周期记录数」并排展示（图标与文字严格同色并水平对齐，右侧记录数区分蓝/红）
+        function renderCycleStatusHtml(dev) {
+            const statusObj = getRecordCycleStatus(dev);
+            if (!statusObj) return "";
+            const countClass = statusObj.hasRecord ? "has-record" : "no-record";
+            const iconSvg = getCycleExclamationSvg();
+            return `
+                <span class="cycle-meta-item cycle-freq-item">
+                    <span class="cycle-meta-icon">${iconSvg}</span>
+                    <span class="cycle-meta-text">${statusObj.freq}</span>
+                </span>
+                <span class="cycle-meta-item cycle-count-item ${countClass}">
+                    <span class="cycle-meta-icon">${iconSvg}</span>
+                    <span class="cycle-meta-text">${statusObj.countText}</span>
+                </span>
+            `;
+        }
+
+        // 渲染左侧设备卡片 (展示5大项信息：设备名称、所属工作台、固定资产编号、设备编号、设备类型)
         function renderDeviceCards() {
             const container = document.getElementById("deviceCardListContainer");
+            if (!container) return;
 
-            const filtered = mockDeviceDatabase.filter(d => {
-                const matchType = (currentFilterType === "ALL") || (d.devType === currentFilterType);
-                const matchKw = (!searchKeyword) || (d.name.toLowerCase().includes(searchKeyword) || d.devCode.toLowerCase().includes(searchKeyword));
-                return matchType && matchKw;
-            });
-
-            container.innerHTML = filtered.map(dev => {
+            container.innerHTML = mockDeviceDatabase.map(dev => {
                 const isSelected = selectedDeviceIds.includes(dev.id);
                 return `
                     <div class="pc-dev-card ${isSelected ? 'active' : ''}" 
@@ -1696,13 +1762,31 @@
                             </svg>
                         </div>
 
-                        <!-- 1. 设备名称 (加粗加黑 14px) -->
+                        <!-- 1. 设备名称 (加粗 15px) -->
                         <div class="dev-card-name" title="${dev.name}">${dev.name}</div>
                         
-                        <!-- 2. 设备编号 (只展示名称与编号) -->
+                        <!-- 2. 所属工作台 (醒目排在第2行) -->
+                        <div class="dev-card-field-row">
+                            <span class="dev-card-field-label">所属工作台:</span>
+                            <span class="dev-card-field-val">${dev.workstation || '基础工作台'}</span>
+                        </div>
+
+                        <!-- 3. 固定资产编号 -->
+                        <div class="dev-card-field-row">
+                            <span class="dev-card-field-label">固定资产编号:</span>
+                            <span class="dev-card-field-val">${dev.assetCode}</span>
+                        </div>
+
+                        <!-- 4. 设备编号 -->
                         <div class="dev-card-field-row">
                             <span class="dev-card-field-label">设备编号:</span>
                             <span class="dev-card-field-val">${dev.devCode}</span>
+                        </div>
+
+                        <!-- 5. 设备类型 -->
+                        <div class="dev-card-field-row">
+                            <span class="dev-card-field-label">设备类型:</span>
+                            <span class="dev-card-field-val">${dev.devType}</span>
                         </div>
                     </div>
                 `;
@@ -1824,33 +1908,40 @@
         // 外部系统传入的记录类型名称 (纯粹模板类型名，如“运行”、“使用记录”、“维护记录”、“校准记录”，绝不展示“xx设备使用记录”)
         let currentRecordTypeName = "运行";
 
-        // 动态更新记录模板横幅 (顶部始终展示记录模板类型；未选中设备时仅展示类型名，不展示频次)
+        // 动态更新记录模板横幅 (顶部展示记录模板类型 + 单条模式下的频次与周期记录数)
         function updateBannerInfo() {
             const bannerTitle = document.getElementById("tplBannerTitle");
-            const tplBannerFreq = document.getElementById("tplBannerFreq");
-            const tplFreqText = document.getElementById("tplFreqText");
-            if (!bannerTitle || !tplFreqText || !tplBannerFreq) return;
-
-            // 1. 顶部始终展示纯粹的记录模板类型名称，绝对不出现“xx设备使用记录”或“未选择设备”
-            bannerTitle.textContent = currentRecordTypeName;
-
-            // 2. 未选中设备时：右侧频次不展示
-            if (selectedDeviceIds.length === 0) {
-                tplBannerFreq.style.display = "none";
-                return;
+            const statusPill = document.getElementById("tplCycleStatusPill");
+            if (bannerTitle) {
+                bannerTitle.textContent = currentRecordTypeName;
             }
-
-            // 3. 选中设备时：展示该设备绑定的标准填报频次
-            tplBannerFreq.style.display = "inline-flex";
-            const firstDev = mockDeviceDatabase.find(d => selectedDeviceIds.includes(d.id)) || mockDeviceDatabase[0];
-            tplFreqText.textContent = firstDev.frequency || "使用时需要";
+            if (statusPill) {
+                // 单条录入模式且有选中设备时展示周期提醒
+                if (currentEntryMode === "single" && selectedDeviceIds.length > 0) {
+                    const dev = mockDeviceDatabase.find(d => selectedDeviceIds.includes(d.id));
+                    if (dev) {
+                        statusPill.style.display = "inline-flex";
+                        statusPill.className = "cycle-meta-group";
+                        statusPill.innerHTML = renderCycleStatusHtml(dev);
+                    } else {
+                        statusPill.style.display = "none";
+                    }
+                } else {
+                    // 批量模式或未选设备时隐藏顶部单条提示（批量模式在每张设备卡片标题栏独立展示）
+                    statusPill.style.display = "none";
+                }
+            }
         }
-
-        // 当前录入模式：'single' (单条录入) | 'batch' (一键批量)
-        let currentEntryMode = "single";
 
         function switchEntryMode(mode) {
             currentEntryMode = mode;
+            if (mode === "single" && selectedDeviceIds.length > 1) {
+                selectedDeviceIds = [selectedDeviceIds[0]];
+                const firstDev = mockDeviceDatabase.find(d => d.id === selectedDeviceIds[0]);
+                if (firstDev) {
+                    lockedTemplateType = firstDev.templateType;
+                }
+            }
             const btnSingle = document.getElementById("btnModeSingle");
             const btnBatch = document.getElementById("btnModeBatch");
             if (btnSingle && btnBatch) {
@@ -1911,20 +2002,25 @@
                 container.innerHTML = `
                     <!-- 所有设备批量写入清单 (纯只读两栏展示) -->
                     <div class="batch-cards-list">
-                        ${selectedDevs.map((dev, idx) => `
-                            <div class="batch-dev-value-card">
-                                <div class="batch-card-top-bar">
-                                    <div class="batch-card-name">
-                                        <span>${idx + 1}. ${dev.name}</span>
-                                        <span class="batch-card-meta">类型: ${dev.devType}</span>
-                                        <span class="batch-card-meta">编号: ${dev.devCode}</span>
+                        ${selectedDevs.map((dev, idx) => {
+                            return `
+                                <div class="batch-dev-value-card">
+                                    <div class="batch-card-top-bar">
+                                        <div class="batch-card-name">
+                                            <span>${idx + 1}. ${dev.name}</span>
+                                            <span class="batch-card-meta">工作台: ${dev.workstation || '基础工作台'}</span>
+                                            <span class="batch-card-meta">编号: ${dev.devCode}</span>
+                                        </div>
+                                        <div class="cycle-meta-group batch-card-cycle-group">
+                                            ${renderCycleStatusHtml(dev)}
+                                        </div>
+                                    </div>
+                                    <div class="batch-card-values-grid">
+                                        ${renderBatchDeviceValues(dev)}
                                     </div>
                                 </div>
-                                <div class="batch-card-values-grid">
-                                    ${renderBatchDeviceValues(dev)}
-                                </div>
-                            </div>
-                        `).join("")}
+                            `;
+                        }).join("")}
                     </div>
                 `;
                 return;
@@ -2140,18 +2236,6 @@
             } else {
                 // 默认 / PCR超净工作台 (两栏 Cell 布局，1:1 真机截图组件样式)
                 container.innerHTML = `
-                    <!-- 顶部文字标签说明条 (真机截图 1:1) -->
-                    <div class="pad-banner-tag-box">
-                        <div style="display:flex; align-items:center;">
-                            <span style="color:#4e5969; font-size:14px; width:95px; flex-shrink:0;">文字标签</span>
-                            <span style="color:#1d2129; font-size:14px;">文字标签内容1234567890</span>
-                        </div>
-                        <div class="pad-tag-actions">
-                            <button type="button" class="pad-btn-copy" onclick="showToast('已复制文字标签内容', 'success')">复制</button>
-                            <button type="button" class="pad-btn-paste" onclick="showToast('已粘贴内容', 'success')">粘贴</button>
-                        </div>
-                    </div>
-
                     <!-- 两栏表单网格体系 -->
                     <div class="pad-form-grid-2col">
                         <!-- 左栏 -->
@@ -2521,11 +2605,24 @@
                 showToast("请选择需要填报记录的设备", "warning");
                 return;
             }
+
+            // 累加已选设备在当前周期的记录计数
+            selectedDeviceIds.forEach(id => {
+                const dev = mockDeviceDatabase.find(d => d.id === id);
+                if (dev) {
+                    dev.recordCount = (dev.recordCount || 0) + 1;
+                }
+            });
+
+            // 动态刷新顶部状态与右侧看板
+            updateBannerInfo();
+            renderDynamicForm();
+
             if (currentEntryMode === "batch") {
-                showToast(`批量保存成功！已保存共 ${count} 台设备记录`, "success");
+                showToast(`批量保存成功！已保存共 ${count} 台设备记录，状态已更新`, "success");
             } else {
                 const dev = mockDeviceDatabase.find(d => selectedDeviceIds.includes(d.id));
-                showToast(`保存成功！已为【${dev ? dev.name : '设备'}】写入记录`, "success");
+                showToast(`保存成功！已为【${dev ? dev.name : '设备'}】写入记录，状态已更新`, "success");
             }
         }
 
