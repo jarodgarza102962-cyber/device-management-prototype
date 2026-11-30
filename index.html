@@ -529,13 +529,35 @@
             flex-direction: column;
         }
 
-        #batchResultModal .batch-result-body {
-            padding: 36px 28px 30px 28px;
+        #batchResultModal .batch-result-title {
+            padding: 24px 28px 0 28px;
             text-align: center;
-            font-size: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-title);
+            line-height: 1.4;
+        }
+
+        #batchResultModal .batch-result-body {
+            padding: 14px 28px 26px 28px;
+            text-align: center;
+            font-size: 14.5px;
             color: #303133;
             line-height: 1.65;
             word-break: break-word;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        #batchResultModal .batch-result-summary {
+            font-size: 14.5px;
+            color: #303133;
+        }
+
+        #batchResultModal .batch-result-skip-note {
+            font-size: 13.5px;
+            color: #606266;
         }
 
         #batchResultModal .batch-result-divider {
@@ -1549,9 +1571,10 @@
 
         </div>
 
-        <!-- 批量保存完成极简提示弹窗 (1:1 复刻参考图：纯白圆角 + 居中简略提示 + 细线 + 底部【关闭】按钮) -->
+        <!-- 批量保存完成极简提示弹窗 (顶部标题 + 居中简略提示 + 细线 + 底部【关闭】按钮) -->
         <div id="batchResultModal">
             <div class="batch-result-box" role="dialog" aria-modal="true">
+                <div class="batch-result-title">批量保存完成</div>
                 <div class="batch-result-body" id="batchResultMessage"></div>
                 <div class="batch-result-divider"></div>
                 <div class="batch-result-footer">
@@ -2735,12 +2758,8 @@
                 updateBannerInfo();
                 renderDynamicForm();
 
-                let summaryText = `批量保存完成：成功 ${okDevs.length} 台`;
-                if (skippedDevs.length > 0) {
-                    const skipNames = skippedDevs.map(d => d.name).join("、");
-                    summaryText += `，跳过 ${skippedDevs.length} 台（${skipNames} 必填项为空，请单条录入）`;
-                }
-                openBatchResultModal(summaryText);
+                const skipNames = skippedDevs.map(d => d.name);
+                openBatchResultModal(okDevs.length, skipNames);
                 return;
             }
 
@@ -2759,10 +2778,21 @@
             showToast(`保存成功！已为【${dev ? dev.name : '设备'}】写入记录，状态已更新`, "success");
         }
 
-        function openBatchResultModal(message) {
+        function openBatchResultModal(okCount, skipNames = []) {
             const modal = document.getElementById("batchResultModal");
-            const textEl = document.getElementById("batchResultMessage");
-            if (textEl) textEl.textContent = message;
+            const bodyEl = document.getElementById("batchResultMessage");
+            if (bodyEl) {
+                if (skipNames.length > 0) {
+                    bodyEl.innerHTML = `
+                        <div class="batch-result-summary">成功 ${okCount} 台，跳过 ${skipNames.length} 台</div>
+                        <div class="batch-result-skip-note">${skipNames.join("、")} 必填项为空，请单条录入</div>
+                    `;
+                } else {
+                    bodyEl.innerHTML = `
+                        <div class="batch-result-summary">成功 ${okCount} 台</div>
+                    `;
+                }
+            }
             if (modal) modal.classList.add("show");
         }
 
