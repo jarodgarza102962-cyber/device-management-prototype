@@ -529,29 +529,20 @@
             flex-direction: column;
         }
 
-        #batchResultModal .batch-result-title {
-            padding: 24px 28px 0 28px;
-            text-align: center;
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--text-title);
-            line-height: 1.4;
-        }
-
         #batchResultModal .batch-result-body {
-            padding: 14px 28px 26px 28px;
+            padding: 34px 28px 28px 28px;
             text-align: center;
-            font-size: 14.5px;
+            font-size: 15px;
             color: #303133;
             line-height: 1.65;
             word-break: break-word;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         #batchResultModal .batch-result-summary {
-            font-size: 14.5px;
+            font-size: 15px;
             color: #303133;
         }
 
@@ -1571,10 +1562,9 @@
 
         </div>
 
-        <!-- 批量保存完成极简提示弹窗 (顶部标题 + 居中简略提示 + 细线 + 底部【关闭】按钮) -->
+        <!-- 批量保存完成极简提示弹窗 (无标题栏，居中简略提示 + 细线 + 底部【关闭】按钮) -->
         <div id="batchResultModal">
             <div class="batch-result-box" role="dialog" aria-modal="true">
-                <div class="batch-result-title">批量保存完成</div>
                 <div class="batch-result-body" id="batchResultMessage"></div>
                 <div class="batch-result-divider"></div>
                 <div class="batch-result-footer">
@@ -2784,12 +2774,12 @@
             if (bodyEl) {
                 if (skipNames.length > 0) {
                     bodyEl.innerHTML = `
-                        <div class="batch-result-summary">成功 ${okCount} 台，跳过 ${skipNames.length} 台</div>
-                        <div class="batch-result-skip-note">${skipNames.join("、")} 必填项为空，请单条录入</div>
+                        <div class="batch-result-summary">批量保存完成：成功 ${okCount} 台，跳过 ${skipNames.length} 台</div>
+                        <div class="batch-result-skip-note">${skipNames.join("、")}，必填项为空，请单条录入</div>
                     `;
                 } else {
                     bodyEl.innerHTML = `
-                        <div class="batch-result-summary">成功 ${okCount} 台</div>
+                        <div class="batch-result-summary">批量保存完成：成功 ${okCount} 台</div>
                     `;
                 }
             }
